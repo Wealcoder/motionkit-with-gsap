@@ -15,7 +15,7 @@ namespace MotionKitConnector\Setup;
  * The connector is the animation engine; the main MotionKit plugin provides
  * the admin dashboard, OAuth connect flow, and settings.
  *
- * `is_wordpress_live` in src/configuration/plugin.json picks one of two modes:
+ * `is_wordpress_live` in src/configuration/plugin.js picks one of two modes:
  *
  *   true  — the main plugin is live on WordPress.org. Connector activation only
  *           activates a copy already on disk; nothing is downloaded on its own.
@@ -79,9 +79,9 @@ final class DependencyInstaller
     private const MAIN_PLUGIN_SLUG = 'motionkit';
 
     /**
-     * Plugin configuration, relative to the connector's folder. The release script ships it although .distignore drops the rest of src/.
+     * Plugin configuration, relative to the connector's folder: the PHP copy of src/configuration/plugin.js that every `npm run build` writes.
      */
-    private const CONFIG_FILE = 'src/configuration/plugin.json';
+    private const CONFIG_FILE = 'assets/build/configuration/plugin.php';
 
     /**
      * The main plugin's GitHub releases, the install source while it is not live on WordPress.org.
@@ -257,7 +257,7 @@ final class DependencyInstaller
     }
 
     /**
-     * Is the main plugin live on WordPress.org? Read from src/configuration/plugin.json.
+     * Is the main plugin live on WordPress.org? Read from the built copy of src/configuration/plugin.js.
      * A missing or unreadable file counts as live, the mode that never downloads anything on its own.
      *
      * @return bool
@@ -267,7 +267,8 @@ final class DependencyInstaller
         static $live = null;
 
         if ($live === null) {
-            $config = wp_json_file_decode(MOTIONKIT_CONNECTOR_PLUGIN_DIR . self::CONFIG_FILE, ['associative' => true]);
+            $file   = MOTIONKIT_CONNECTOR_PLUGIN_DIR . self::CONFIG_FILE;
+            $config = is_readable($file) ? include $file : null;
             $live   = !is_array($config) || ($config['is_wordpress_live'] ?? true) !== false;
         }
 
