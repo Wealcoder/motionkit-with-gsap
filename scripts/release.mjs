@@ -31,6 +31,10 @@ const VERSION_SITES = [
   { name: 'package.json', file: PACKAGE_JSON, re: /("version":\s*")([^"]+)(")/ },
 ];
 
+// The plugin configuration PHP reads at runtime (DependencyInstaller reads is_wordpress_live from it).
+const CONFIG_DIR = 'src/configuration';
+const PLUGIN_CONFIG = `${CONFIG_DIR}/plugin.json`;
+
 // The engine is vendored from the editor repo and never built here, so a release without it plays nothing.
 const REQUIRED_FILES = [
   'assets/build/engine/animationEngine.js',
@@ -40,6 +44,7 @@ const REQUIRED_FILES = [
   'assets/build/lib/engine-wrapper.js',
   'assets/vendor/gsap/gsap.min.js',
   'includes/Setup/PluginUpdater.php',
+  PLUGIN_CONFIG,
 ];
 
 const SEMVER = /^\d+\.\d+\.\d+$/;
@@ -196,6 +201,21 @@ const currentDistinct = [...new Set(current.map((site) => site.version))];
 if (!requested && currentDistinct.length !== 1) fail('The version strings disagree. Run `npm run release -- <version>` to set them all at once.');
 const version = requested || currentDistinct[0];
 
+step('Checking the plugin configuration');
+let pluginConfig;
+try {
+  pluginConfig = JSON.parse(fs.readFileSync(path.join(ROOT, PLUGIN_CONFIG), 'utf8'));
+} catch (error) {
+  fail(`Could not read ${PLUGIN_CONFIG}: ${error.message}`);
+}
+// PHP falls back to the WordPress.org mode on anything but a real boolean, so a typo would ship the wrong install behaviour without a word.
+if (typeof pluginConfig?.is_wordpress_live !== 'boolean') fail(`${PLUGIN_CONFIG} needs "is_wordpress_live": true or false.`);
+console.log(
+  pluginConfig.is_wordpress_live
+    ? '  is_wordpress_live: true — MotionKit installs from WordPress.org on the admin banner button'
+    : '  is_wordpress_live: false — MotionKit installs from its latest GitHub release together with this plugin, no banner',
+);
+
 const release = ZIP_ONLY ? null : preflight(version);
 
 if (requested && !(currentDistinct.length === 1 && currentDistinct[0] === requested)) {
@@ -234,7 +254,9 @@ if (!ZIP_ONLY) {
 }
 
 step('Collecting files from .distignore');
-const files = collectFiles(loadIgnoreRules());
+const ignoreRules = loadIgnoreRules();
+// .distignore drops all of src/, but PHP reads the plugin configuration from src/configuration at runtime, so that folder ships anyway.
+const files = [...collectFiles(ignoreRules), ...collectFiles(ignoreRules, path.join(ROOT, CONFIG_DIR), CONFIG_DIR)];
 console.log(`  ${files.length} files`);
 
 step('Linting PHP');
