@@ -15,15 +15,16 @@ namespace MotionKitConnector\Setup;
  * The connector is the animation engine; the main MotionKit plugin provides
  * the admin dashboard, OAuth connect flow, and settings.
  *
- * To comply with WordPress security guidelines and prevent dropper/trojan
- * heuristic flags, this class NEVER silently downloads or executes remote code
- * in the background on admin_init. Instead:
+ * `is_wordpress_live` in src/configuration/plugin.js picks one of two modes:
  *
- *   1. If the main plugin is already installed on disk, activating it on
- *      connector activation is handled safely.
- *   2. If the main plugin is missing, an informative admin banner prompts the
- *      administrator to explicitly install and activate it via a nonced,
- *      capability-checked user action.
+ *   true  — the main plugin is live on WordPress.org. Connector activation only
+ *           activates a copy already on disk; nothing is downloaded on its own.
+ *           A missing main plugin gets an admin banner whose nonced,
+ *           capability-checked button installs it from WordPress.org.
+ *   false — the main plugin is not on WordPress.org. It installs together with
+ *           the connector: on the first admin request after connector
+ *           activation it is downloaded from the latest MotionKit release on
+ *           GitHub and activated. No banner is shown in this mode.
  *
  * @package MotionKitConnector
  * @since 1.0.0
@@ -78,15 +79,28 @@ final class DependencyInstaller
     private const MAIN_PLUGIN_SLUG = 'motionkit';
 
     /**
+     * Plugin configuration, relative to the connector's folder: the PHP copy of src/configuration/plugin.js that every `npm run build` writes.
+     */
+    private const CONFIG_FILE = 'assets/build/configuration/plugin.php';
+
+    /**
+     * The main plugin's GitHub releases, the install source while it is not live on WordPress.org.
+     */
+    private const MAIN_RELEASES_URL = 'https://github.com/Wealcoder/motionkit/releases';
+
+    /**
      * Register admin hooks. Called once from Plugin::init() on every load.
      *
      * @return void
      */
     public function init(): void
     {
-        // If connector was activated and the main plugin is already installed on disk, activate it.
-        add_action('admin_init', [$this, 'maybe_activate_existing_main']);
-        add_action('admin_notices', [$this, 'render_notice']);
+        add_action('admin_init', [$this, 'maybe_set_up_main']);
+
+        // While the main plugin is not on WordPress.org it installs with the connector, so there is nothing to prompt for.
+        if ($this->is_wordpress_live()) {
+            add_action('admin_notices', [$this, 'render_notice']);
+        }
 
         // Explicit user actions from the banner.
         add_action('admin_post_' . self::RESTORE_ACTION, [$this, 'handle_manual_restore']);
@@ -94,7 +108,8 @@ final class DependencyInstaller
     }
 
     /**
-     * Flag that the main plugin should be activated on the next admin request if already on disk.
+     * Flag that the main plugin should be set up on the next admin request.
+     * Called from the connector's activation hook, where the upgrader APIs are not loaded yet.
      *
      * @return void
      */
@@ -107,18 +122,22 @@ final class DependencyInstaller
     }
 
     /**
-     * If the connector was activated and the main plugin is already present on disk,
-     * safely activate it on admin_init. Never performs remote downloads in the background.
+     * Set up the main plugin once, on the first admin request after connector activation.
+     * A copy already on disk is activated in both modes; a missing one is downloaded only while
+     * the main plugin is not live on WordPress.org.
      *
      * @return void
      */
-    public function maybe_activate_existing_main(): void
+    public function maybe_set_up_main(): void
     {
         if (!get_option(self::PENDING_FLAG)) {
             return;
         }
 
-        if (!current_user_can('activate_plugins')) {
+        $live = $this->is_wordpress_live();
+
+        // Leave the flag for an admin who may do the whole job, so a lesser role cannot use up the one attempt.
+        if (!current_user_can('activate_plugins') || (!$live && !current_user_can('install_plugins'))) {
             return;
         }
 
@@ -129,17 +148,24 @@ final class DependencyInstaller
             return;
         }
 
-        // Only activate if files are already locally on disk. Never download remotely on admin_init.
         if ($this->is_main_installed()) {
             $this->activate_main();
+            return;
         }
+
+        // WordPress.org installs happen only on the banner's button; nothing is downloaded on admin_init.
+        if ($live) {
+            return;
+        }
+
+        // The banner is off in this mode, so a failure has nowhere to show; deactivating and reactivating the connector tries again.
+        $this->install_or_activate_main();
     }
 
     /**
-     * Install (or activate) the main plugin.
-     * Triggered strictly upon explicit administrator user action.
+     * Install (or activate) the main plugin, from the source the current mode names.
      *
-     * @param bool $force Whether to force download and overwrite existing plugin files.
+     * @param bool $force Whether to download even when a copy is already on disk.
      * @return true|\WP_Error
      */
     private function install_or_activate_main(bool $force = false)
@@ -149,8 +175,7 @@ final class DependencyInstaller
             return $this->activate_main();
         }
 
-        // Install from WordPress.org, then activate.
-        $result = $this->install_main_from_wporg();
+        $result = $this->install_main();
         if (is_wp_error($result)) {
             if ($this->is_main_installed()) {
                 return $this->activate_main();
@@ -232,19 +257,51 @@ final class DependencyInstaller
     }
 
     /**
-     * Install the main plugin from the official WordPress.org repository.
+     * Is the main plugin live on WordPress.org? Read from the built copy of src/configuration/plugin.js.
+     * A missing or unreadable file counts as live, the mode that never downloads anything on its own.
      *
-     * @return true|\WP_Error
+     * @return bool
      */
-    private function install_main_from_wporg()
+    private function is_wordpress_live(): bool
     {
+        static $live = null;
+
+        if ($live === null) {
+            $file   = MOTIONKIT_CONNECTOR_PLUGIN_DIR . self::CONFIG_FILE;
+            $config = is_readable($file) ? include $file : null;
+            $live   = !is_array($config) || ($config['is_wordpress_live'] ?? true) !== false;
+        }
+
+        return $live;
+    }
+
+    /**
+     * The main plugin's zip URL: WordPress.org's download link while it is live there, otherwise
+     * the latest MotionKit release on GitHub.
+     *
+     * @return string|\WP_Error
+     */
+    private function resolve_package_url()
+    {
+        if (!$this->is_wordpress_live()) {
+            // GitHub redirects this link to the latest release's tag page, which names the version without an API call or its hourly limit.
+            $response = wp_remote_head(self::MAIN_RELEASES_URL . '/latest', ['timeout' => 10, 'redirection' => 0]);
+            $location = is_wp_error($response) ? '' : (string) wp_remote_retrieve_header($response, 'location');
+
+            if (!preg_match('#/releases/tag/v(\d+\.\d+\.\d+)$#', $location, $matches)) {
+                return new \WP_Error(
+                    'github_lookup_failed',
+                    __('The latest MotionKit release could not be found on GitHub.', 'motionkit-with-gsap')
+                );
+            }
+
+            // MotionKit's releases carry only the versioned zip, so its name follows the tag.
+            return sprintf('%1$s/download/v%2$s/%3$s-%2$s.zip', self::MAIN_RELEASES_URL, $matches[1], self::MAIN_PLUGIN_SLUG);
+        }
+
         if (!function_exists('plugins_api')) {
             require_once ABSPATH . 'wp-admin/includes/plugin-install.php';
         }
-        require_once ABSPATH . 'wp-admin/includes/file.php';
-        require_once ABSPATH . 'wp-admin/includes/misc.php';
-        require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
-        require_once ABSPATH . 'wp-admin/includes/plugin.php';
 
         $api = plugins_api('plugin_information', [
             'slug'   => self::MAIN_PLUGIN_SLUG,
@@ -269,10 +326,30 @@ final class DependencyInstaller
             );
         }
 
+        return $api->download_link;
+    }
+
+    /**
+     * Download and install the main plugin from the current mode's source.
+     *
+     * @return true|\WP_Error
+     */
+    private function install_main()
+    {
+        require_once ABSPATH . 'wp-admin/includes/file.php';
+        require_once ABSPATH . 'wp-admin/includes/misc.php';
+        require_once ABSPATH . 'wp-admin/includes/class-wp-upgrader.php';
+        require_once ABSPATH . 'wp-admin/includes/plugin.php';
+
+        $package = $this->resolve_package_url();
+        if (is_wp_error($package)) {
+            return $package;
+        }
+
         $skin     = new \Automatic_Upgrader_Skin();
         $upgrader = new \Plugin_Upgrader($skin);
 
-        $result = $upgrader->install($api->download_link);
+        $result = $upgrader->install($package);
 
         if (is_wp_error($result)) {
             return $result;
@@ -284,7 +361,7 @@ final class DependencyInstaller
                 'install_failed',
                 $detail !== ''
                     ? $detail
-                    : __('The MotionKit plugin could not be installed from WordPress.org.', 'motionkit-with-gsap')
+                    : __('The MotionKit plugin could not be installed.', 'motionkit-with-gsap')
             );
         }
 

@@ -40,6 +40,8 @@ const REQUIRED_FILES = [
   'assets/build/lib/engine-wrapper.js',
   'assets/vendor/gsap/gsap.min.js',
   'includes/Setup/PluginUpdater.php',
+  // The build's PHP copy of src/configuration/plugin.js, which the zip leaves out; without it the connector falls back to the WordPress.org install mode.
+  'assets/build/configuration/plugin.php',
 ];
 
 const SEMVER = /^\d+\.\d+\.\d+$/;
