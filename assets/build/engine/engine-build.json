@@ -1,10 +1,10 @@
 {
-  "sourceHash": "c35f56d004f67ce2f35808a2d7a831e220294d99e3c16392b94de6383814e724",
-  "sourceFileCount": 171,
-  "entries": 53,
+  "sourceHash": "1526476c1f30d50441379eaeac058bf767560c885ad68436740622171fa55549",
+  "sourceFileCount": 173,
+  "entries": 54,
   "target": "connector",
   "devtools": false,
   "devLog": false,
-  "gitCommit": "625672cc3364cf3ca97d49938837f26ca49c5341",
-  "builtAt": "2026-12-08T08:26:24.919Z"
+  "gitCommit": "7edf67ac8d16c363d7993b8aa522f232db39a2ae",
+  "builtAt": "2026-12-19T10:57:38.628Z"
 }
