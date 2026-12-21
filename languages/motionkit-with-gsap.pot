@@ -1,5 +1,5 @@
 # Copyright (C) 2026 Wealcoder
-# This file is distributed under the Proprietary — see LICENSE.txt.
+# This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
 "Project-Id-Version: MotionKit With Gsap 2.0.3\n"

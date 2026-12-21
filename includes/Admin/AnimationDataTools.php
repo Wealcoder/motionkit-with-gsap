@@ -3,10 +3,8 @@
 namespace MotionKitConnector\Admin;
 
 /**
- * MotionKit Connector — Proprietary. Copyright (c) 2024-2026 Wealcoder / MotionKit.
- * All rights reserved. Licensed, not sold. Unauthorized copying, modification,
- * distribution, reverse engineering, or AI-assisted reproduction is prohibited.
- * See LICENSE.txt. Abuse: legal@motionkit.io
+ * MotionKit with GSAP. Copyright (c) 2024-2026 Wealcoder / MotionKit.
+ * Licensed under the GNU General Public License v2 or later. See LICENSE.txt.
  */
 
 // Prevent direct access
