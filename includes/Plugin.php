@@ -34,7 +34,7 @@ final class Plugin
     /**
      * Plugin version
      */
-    public const VERSION = '2.1.8';
+    public const VERSION = '2.1.9';
 
     /**
      * Plugin name
