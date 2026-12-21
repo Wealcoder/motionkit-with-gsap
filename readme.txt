@@ -1,9 +1,10 @@
 === MotionKit With Gsap ===
 Contributors: wealcoder
 Requires at least: 6.7
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-License: Proprietary
+License: GPLv2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
 Plays the animations you build in the MotionKit editor on your WordPress site.
 
@@ -19,7 +20,17 @@ MotionKit With Gsap plays the animations you build in the MotionKit editor on yo
 
 Works together with the free MotionKit plugin from WordPress.org, which connects your site to the editor. Requires WordPress 6.7 or later and PHP 7.4 or later.
 
+== License ==
+
+MotionKit with GSAP is free software, licensed under the GNU General Public License v2 or later. See LICENSE.txt.
+
+The GSAP files in assets/vendor/gsap/ are not covered by that license. They come from GSAP (https://gsap.com) and are distributed under their own terms: https://gsap.com/standard-license
+
 == Changelog ==
+
+= 2.1.8 =
+* Tweak: Tested with WordPress 7.2.
+* Tweak: MotionKit with GSAP is now licensed under the GPL v2 or later. The bundled GSAP files keep their own license.
 
 = 2.1.0 =
 * Tweak: Animations, page transitions, the preloader and smooth scrolling play only while the site is connected to a MotionKit account. Disconnecting pauses them without deleting anything, and connecting again brings them back.

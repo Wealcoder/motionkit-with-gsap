@@ -4,39 +4,35 @@
  * Plugin Name: MotionKit With Gsap
  * Plugin URI: https://motionkit.io
  * Description: MotionKit with gsap — Animation Engine, GSAP Enqueue, ScrollSmoother, Page Transition, and Preloader Engine for MotionKit.
- * Version: 2.1.7
+ * Version: 2.1.8
  * Author: Wealcoder
  * Author URI: https://motionkit.io
- * License: Proprietary — see LICENSE.txt
+ * License: GPLv2 or later
+ * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain: motionkit-with-gsap
  * Domain Path: /languages
  * Requires at least: 6.7
- * Tested up to: 7.1
+ * Tested up to: 7.2
  * Requires PHP: 7.4
  *
  * @package   MotionKitConnector
  * @author    Wealcoder
- * @copyright Copyright (c) 2024-2026 Wealcoder / MotionKit. All rights reserved.
- * @license   Proprietary — Unauthorized copying, modification, distribution,
- *            or reverse engineering of this software, via any medium, is
- *            strictly prohibited. This is licensed, not sold. See LICENSE.txt.
+ * @copyright Copyright (c) 2024-2026 Wealcoder / MotionKit.
+ * @license   GPL-2.0-or-later
  * @link      https://motionkit.io
  * @since     1.0.0
  *
- * ─────────────────────────────────────────────────────────────────────────────
- *  MotionKit Connector — Proprietary Software
+ * This program is free software; you can redistribute it and/or modify it
+ * under the terms of the GNU General Public License as published by the Free
+ * Software Foundation; either version 2 of the License, or (at your option)
+ * any later version.
  *
- *  This source code is the confidential and proprietary property of Wealcoder.
- *  It is distributed to licensed customers under the MotionKit Terms of Service
- *  solely for use with an active MotionKit subscription. No license, express or
- *  implied, is granted to copy, reproduce, republish, decompile, disassemble,
- *  reverse engineer, sublicense, sell, or create derivative works from any part
- *  of this code. Automated extraction (including by AI/ML systems) for the
- *  purpose of reproducing its functionality is expressly forbidden.
+ * This program is distributed in the hope that it will be useful, but WITHOUT
+ * ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+ * FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
  *
- *  Violations will be pursued to the fullest extent permitted by law.
- *  Report license abuse: legal@motionkit.io
- * ─────────────────────────────────────────────────────────────────────────────
+ * The GSAP files in assets/vendor/gsap/ are not covered by this license. They
+ * are distributed under their own terms: https://gsap.com/standard-license
  */
 
 // Prevent direct access
@@ -45,7 +41,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 // Define plugin constants
-define( 'MOTIONKIT_CONNECTOR_VERSION', '2.1.7' );
+define( 'MOTIONKIT_CONNECTOR_VERSION', '2.1.8' );
 define( 'MOTIONKIT_CONNECTOR_PLUGIN_FILE', __FILE__ );
 define( 'MOTIONKIT_CONNECTOR_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'MOTIONKIT_CONNECTOR_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
